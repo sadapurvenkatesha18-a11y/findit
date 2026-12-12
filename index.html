@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FindIt - Campus Lost & Found</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>🔍 FindIt</h1>
+    <p>Lost something? Found something? Post it here.</p>
+  </header>
+
+  <main>
+    <section id="post-section">
+      <h2>Post an item</h2>
+      <form id="item-form">
+        <select id="type">
+          <option value="Lost">Lost</option>
+          <option value="Found">Found</option>
+        </select>
+        <input type="text" id="title" placeholder="Item name (e.g. Black wallet)" required>
+        <textarea id="description" placeholder="Describe it" rows="3"></textarea>
+        <input type="text" id="place" placeholder="Where? (e.g. Library)" required>
+        <input type="text" id="contact" placeholder="Your phone number" required>
+         <input type="file" id="photo" accept="image/*">
+        <img id="preview" alt="Preview" style="display:none">
+        <button type="submit">Post item</button>
+      </form>
+    </section>
+
+    <section id="items-section">
+      <h2>All items</h2>
+      <input type="text" id="search" placeholder="Search items...">
+      <div id="filters">
+        <button class="filter active" data-filter="All">All</button>
+        <button class="filter" data-filter="Lost">Lost</button>
+        <button class="filter" data-filter="Found">Found</button>
+      </div>
+      <div id="items">
+        <!-- Cards will appear here in Step 3 -->
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+      <section id="items-section">
+      <h2>All items</h2>
+      <input type="text" id="search" placeholder="Search items...">
+      <div id="items">
+        <!-- Cards will appear here in Step 3 -->
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>   <!-- ← ADD THIS LINE -->
+</body>
+</html>
+</body>
+</html>
