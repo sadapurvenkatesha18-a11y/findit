@@ -1,32 +1,21 @@
-const photoInput = document.getElementById("photo");
-const preview = document.getElementById("preview");
-let currentPhoto = "";
 const form = document.getElementById("item-form");
 const itemsDiv = document.getElementById("items");
 const searchBox = document.getElementById("search");
 const filterButtons = document.querySelectorAll(".filter");
+const photoInput = document.getElementById("photo");
+const preview = document.getElementById("preview");
 
-let items = JSON.parse(localStorage.getItem("findit-items")) || [];
-items.forEach((item, index) => {
-  if (!item.id) item.id = Date.now() + index;
-});
-
-function saveItems() {
-  try {
-    localStorage.setItem("findit-items", JSON.stringify(items));
-  } catch (error) {
-    alert("Storage is full. Delete some items and try again.");
-  }
-}
-
+let items = [];
 let currentFilter = "All";
+let currentPhoto = "";
 
 function escapeHTML(text) {
   const div = document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }
-// Shrinks a photo to a small JPEG so it fits in storage
+
+// Shrinks a photo to a small JPEG
 function resizeImage(file, maxWidth, callback) {
   const reader = new FileReader();
   reader.onload = function () {
@@ -55,10 +44,20 @@ photoInput.addEventListener("change", function () {
   });
 });
 
+// Load all items from the server
+async function loadItems() {
+  try {
+    const response = await fetch("/api/items");
+    items = await response.json();
+    showItems();
+  } catch (error) {
+    itemsDiv.innerHTML = "<p class='empty'>Could not reach the server.</p>";
+  }
+}
+
 function showItems() {
   const searchText = searchBox.value.toLowerCase();
 
-  // Keep only items that match the filter AND the search text
   const visible = items.filter(item => {
     const matchesType = currentFilter === "All" || item.type === currentFilter;
     const matchesSearch =
@@ -74,77 +73,8 @@ function showItems() {
   }
 
   itemsDiv.innerHTML = visible.map(item => `
-    <div class="card">
-        <div class="card ${item.returned ? "returned" : ""}">
-      ${item.photo ? `<img class="item-photo" src="${item.photo}" alt="Item photo">` : ""}
-      <span class="tag ${item.type.toLowerCase()}">${item.type}</span>
-      <span class="tag ${item.type.toLowerCase()}">${item.type}</span>
-      <h3>${escapeHTML(item.title)}</h3>
-      <p>${escapeHTML(item.description)}</p>
-      <p>📍 ${escapeHTML(item.place)}</p>
-      <p>📞 ${escapeHTML(item.contact)}</p>
-    </div>
-  `).join("");
-}
-
-// Posting a new item
-form.addEventListener("submit", function (event) {
-  event.preventDefault();
-
-  const newItem = {
-    id: Date.now(),
-    returned: false, 
-      photo: currentPhoto,
-    type: document.getElementById("type").value,
-    title: document.getElementById("title").value,
-    description: document.getElementById("description").value,
-    place: document.getElementById("place").value,
-    contact: document.getElementById("contact").value
-  };
-
-  items.unshift(newItem);
-  saveItems();
-  showItems();
-  form.reset();
-    form.reset();
-  currentPhoto = "";               // ← ADD
-  preview.style.display = "none";  // ← ADD
-  preview.src = "";                // ← ADD
-});
-
-// Search: runs every time you type a letter
-searchBox.addEventListener("input", showItems);
-
-// Filter buttons
-filterButtons.forEach(button => {
-  button.addEventListener("click", function () {
-    currentFilter = button.dataset.filter;
-
-    filterButtons.forEach(b => b.classList.remove("active"));
-    button.classList.add("active");
-
-    showItems();
-  });
-});
-itemsDiv.addEventListener("click", function (event) {
-  const id = Number(event.target.dataset.id);
-  if (!id) return;
-
-  if (event.target.classList.contains("delete-btn")) {
-    if (!confirm("Delete this item?")) return;
-    items = items.filter(item => item.id !== id);
-  } else if (event.target.classList.contains("return-btn")) {
-    const item = items.find(item => item.id === id);
-    item.returned = !item.returned;
-  }
-
-  saveItems();
-  showItems();
-});
-
-showItems();
-  itemsDiv.innerHTML = visible.map(item => `
     <div class="card ${item.returned ? "returned" : ""}">
+      ${item.photo ? `<img class="item-photo" src="${item.photo}" alt="Item photo">` : ""}
       <span class="tag ${item.type.toLowerCase()}">${item.type}</span>
       ${item.returned ? "<span class='tag done'>Returned ✔</span>" : ""}
       <h3>${escapeHTML(item.title)}</h3>
@@ -159,3 +89,71 @@ showItems();
       </div>
     </div>
   `).join("");
+}
+
+// Post an item to the server
+form.addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  const newItem = {
+    type: document.getElementById("type").value,
+    title: document.getElementById("title").value,
+    description: document.getElementById("description").value,
+    place: document.getElementById("place").value,
+    contact: document.getElementById("contact").value,
+    photo: currentPhoto
+  };
+
+  try {
+    const response = await fetch("/api/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newItem)
+    });
+
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.error || "Could not post the item");
+      return;
+    }
+
+    form.reset();
+    currentPhoto = "";
+    preview.style.display = "none";
+    preview.src = "";
+    loadItems();
+  } catch (error) {
+    alert("Could not reach the server. Is it running?");
+  }
+});
+
+searchBox.addEventListener("input", showItems);
+
+filterButtons.forEach(button => {
+  button.addEventListener("click", function () {
+    currentFilter = button.dataset.filter;
+    filterButtons.forEach(b => b.classList.remove("active"));
+    button.classList.add("active");
+    showItems();
+  });
+});
+
+// Return / Delete buttons call the server
+itemsDiv.addEventListener("click", async function (event) {
+  const id = Number(event.target.dataset.id);
+  if (!id) return;
+
+  try {
+    if (event.target.classList.contains("delete-btn")) {
+      if (!confirm("Delete this item?")) return;
+      await fetch("/api/items/" + id, { method: "DELETE" });
+    } else if (event.target.classList.contains("return-btn")) {
+      await fetch("/api/items/" + id + "/returned", { method: "PATCH" });
+    }
+    loadItems();
+  } catch (error) {
+    alert("Could not reach the server. Is it running?");
+  }
+});
+
+loadItems();
