@@ -72,8 +72,8 @@ function showItems() {
     return;
   }
 
-  itemsDiv.innerHTML = visible.map(item => `
-    <div class="card ${item.returned ? "returned" : ""}">
+    itemsDiv.innerHTML = visible.map((item, index) => `
+    <div class="card ${item.returned ? "returned" : ""}" style="animation-delay: ${index * 0.08}s">
       ${item.photo ? `<img class="item-photo" src="${item.photo}" alt="Item photo">` : ""}
       <span class="tag ${item.type.toLowerCase()}">${item.type}</span>
       ${item.returned ? "<span class='tag done'>Returned ✔</span>" : ""}
